@@ -23,7 +23,9 @@ const MembersPage = () => {
   const [modalMode, setModalMode] = useState<'add' | 'edit'>('add');
   const [editingMember, setEditingMember] = useState<User | null>(null);
   const [form] = Form.useForm();
-  const [inviteCodeVisible, setInviteCodeVisible] = useState(false);
+  const [resetPwdModalVisible, setResetPwdModalVisible] = useState(false);
+  const [resetPwdForm] = Form.useForm();
+  const [resettingMemberId, setResettingMemberId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -59,10 +61,13 @@ const MembersPage = () => {
     setEditingMember(member);
     form.setFieldsValue({
       name: member.name,
-      email: member.email,
-      role: member.role,
+      username: member.username,
       gender: member.gender,
-      birthDate: member.birthDate ? dayjs(member.birthDate) : null,
+      birthday: member.birthday ? dayjs(member.birthday) : null,
+      heightCm: member.heightCm,
+      targetWeightKg: member.targetWeightKg,
+      phone: member.phone,
+      email: member.email,
     });
     setModalVisible(true);
   };
@@ -71,20 +76,25 @@ const MembersPage = () => {
     try {
       if (modalMode === 'add') {
         await userApi.createMember({
+          username: values.username,
           name: values.name,
-          email: values.email,
-          role: values.role || 'member',
-          gender: values.gender,
-          birthDate: values.birthDate?.format('YYYY-MM-DD'),
           password: values.password,
+          gender: values.gender,
+          birthday: values.birthday?.format('YYYY-MM-DD'),
+          heightCm: values.heightCm,
+          phone: values.phone,
+          email: values.email,
         });
         message.success('成员添加成功');
       } else if (editingMember) {
         await userApi.updateMember(editingMember.id, {
           name: values.name,
-          email: values.email,
           gender: values.gender,
-          birthDate: values.birthDate?.format('YYYY-MM-DD'),
+          birthday: values.birthday?.format('YYYY-MM-DD'),
+          heightCm: values.heightCm,
+          targetWeightKg: values.targetWeightKg,
+          phone: values.phone,
+          email: values.email,
         });
         message.success('成员信息已更新');
       }
@@ -105,13 +115,21 @@ const MembersPage = () => {
     }
   };
 
-  const handleRegenerateCode = async () => {
+  const handleResetPassword = (member: User) => {
+    setResettingMemberId(member.id);
+    resetPwdForm.resetFields();
+    setResetPwdModalVisible(true);
+  };
+
+  const handleResetPasswordSubmit = async (values: { newPassword: string }) => {
+    if (!resettingMemberId) return;
     try {
-      const res = await familyApi.regenerateInviteCode();
-      setFamily((prev) => prev ? { ...prev, inviteCode: res.data.inviteCode } : null);
-      message.success('邀请码已重置');
-    } catch (err) {
-      message.error('重置失败');
+      await userApi.resetPassword(resettingMemberId, values.newPassword);
+      message.success('密码重置成功');
+      setResetPwdModalVisible(false);
+      setResettingMemberId(null);
+    } catch (err: any) {
+      message.error(err.response?.data?.error || '重置失败');
     }
   };
 
@@ -143,6 +161,11 @@ const MembersPage = () => {
       ),
     },
     {
+      title: '用户名',
+      dataIndex: 'username',
+      key: 'username',
+    },
+    {
       title: '角色',
       dataIndex: 'role',
       key: 'role',
@@ -166,37 +189,43 @@ const MembersPage = () => {
       },
     },
     {
-      title: '出生日期',
-      dataIndex: 'birthDate',
-      key: 'birthDate',
-      render: (date: string) => date ? dayjs(date).format('YYYY-MM-DD') : '-',
+      title: '身高(cm)',
+      dataIndex: 'heightCm',
+      key: 'heightCm',
+      render: (height: number) => height || '-',
     },
     {
-      title: '邮箱',
-      dataIndex: 'email',
-      key: 'email',
-      render: (email: string) => email || '-',
+      title: '目标体重(kg)',
+      dataIndex: 'targetWeightKg',
+      key: 'targetWeightKg',
+      render: (weight: number) => weight || '-',
     },
     {
       title: '加入时间',
       dataIndex: 'createdAt',
       key: 'createdAt',
-      render: (date: string) => dayjs(date).format('YYYY-MM-DD'),
+      render: (date: string) => date ? dayjs(date).format('YYYY-MM-DD') : '-',
     },
     {
       title: '操作',
       key: 'action',
-      width: 150,
+      width: 200,
       render: (_: any, record: User) => (
         <Space size="small">
+          <Button
+            type="text"
+            icon={<EditOutlined />}
+            onClick={() => handleEdit(record)}
+          >
+            编辑
+          </Button>
           {isAdmin && record.id !== currentUser?.id && (
             <>
               <Button
                 type="text"
-                icon={<EditOutlined />}
-                onClick={() => handleEdit(record)}
+                onClick={() => handleResetPassword(record)}
               >
-                编辑
+                重置密码
               </Button>
               <Popconfirm
                 title="确定删除该成员吗？"
@@ -214,15 +243,6 @@ const MembersPage = () => {
                 </Button>
               </Popconfirm>
             </>
-          )}
-          {record.id === currentUser?.id && (
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              onClick={() => handleEdit(record)}
-            >
-              编辑
-            </Button>
           )}
         </Space>
       ),
@@ -258,38 +278,6 @@ const MembersPage = () => {
           </Space>
         }
       >
-        {/* 邀请码区域 */}
-        {isAdmin && family && (
-          <Card
-            type="inner"
-            title="家庭邀请码"
-            style={{ marginBottom: 16 }}
-            extra={
-              <Space>
-                <Button
-                  type="link"
-                  onClick={() => setInviteCodeVisible(!inviteCodeVisible)}
-                >
-                  {inviteCodeVisible ? '隐藏' : '显示'}
-                </Button>
-                <Button
-                  type="link"
-                  onClick={handleRegenerateCode}
-                >
-                  重置
-                </Button>
-              </Space>
-            }
-          >
-            <div style={{ fontSize: 24, fontFamily: 'monospace', letterSpacing: 4 }}>
-              {inviteCodeVisible ? family.inviteCode : '••••••••'}
-            </div>
-            <p style={{ color: '#666', marginTop: 8 }}>
-              分享此邀请码给家庭成员，他们可以通过邀请码加入您的家庭
-            </p>
-          </Card>
-        )}
-
         <Table
           columns={columns}
           dataSource={members}
@@ -310,30 +298,21 @@ const MembersPage = () => {
         onOk={() => form.submit()}
         okText="保存"
         cancelText="取消"
+        width={600}
       >
         <Form
           form={form}
           layout="vertical"
           onFinish={handleSubmit}
         >
-          <Form.Item
-            name="name"
-            label="姓名"
-            rules={[{ required: true, message: '请输入姓名' }]}
-          >
-            <Input placeholder="成员姓名" />
-          </Form.Item>
-
           {modalMode === 'add' && (
             <>
               <Form.Item
-                name="email"
-                label="邮箱"
-                rules={[
-                  { type: 'email', message: '请输入有效的邮箱' },
-                ]}
+                name="username"
+                label="用户名"
+                rules={[{ required: true, message: '请输入用户名' }]}
               >
-                <Input placeholder="可选：用于登录" />
+                <Input placeholder="登录用户名" />
               </Form.Item>
 
               <Form.Item
@@ -346,19 +325,16 @@ const MembersPage = () => {
               >
                 <Input.Password placeholder="设置登录密码" />
               </Form.Item>
-
-              <Form.Item
-                name="role"
-                label="角色"
-                initialValue="member"
-              >
-                <Select>
-                  <Option value="member">家庭成员</Option>
-                  <Option value="admin">家长（管理员）</Option>
-                </Select>
-              </Form.Item>
             </>
           )}
+
+          <Form.Item
+            name="name"
+            label="姓名"
+            rules={[{ required: true, message: '请输入姓名' }]}
+          >
+            <Input placeholder="成员姓名" />
+          </Form.Item>
 
           <Form.Item
             name="gender"
@@ -371,13 +347,74 @@ const MembersPage = () => {
           </Form.Item>
 
           <Form.Item
-            name="birthDate"
+            name="birthday"
             label="出生日期"
           >
             <DatePicker
               style={{ width: '100%' }}
               placeholder="选择出生日期"
             />
+          </Form.Item>
+
+          <Form.Item
+            name="heightCm"
+            label="身高(cm)"
+          >
+            <Input type="number" placeholder="可选：身高厘米数" />
+          </Form.Item>
+
+          {modalMode === 'edit' && (
+            <Form.Item
+              name="targetWeightKg"
+              label="目标体重(kg)"
+            >
+              <Input type="number" placeholder="可选：目标体重" />
+            </Form.Item>
+          )}
+
+          <Form.Item
+            name="phone"
+            label="电话"
+          >
+            <Input placeholder="可选：联系电话" />
+          </Form.Item>
+
+          <Form.Item
+            name="email"
+            label="邮箱"
+          >
+            <Input placeholder="可选：电子邮箱" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* 重置密码弹窗 */}
+      <Modal
+        title="重置密码"
+        open={resetPwdModalVisible}
+        onCancel={() => {
+          setResetPwdModalVisible(false);
+          setResettingMemberId(null);
+          resetPwdForm.resetFields();
+        }}
+        onOk={() => resetPwdForm.submit()}
+        okText="重置"
+        cancelText="取消"
+      >
+        <Form
+          form={resetPwdForm}
+          layout="vertical"
+          onFinish={handleResetPasswordSubmit}
+        >
+          <Form.Item
+            name="newPassword"
+            label="新密码"
+            rules={[
+              { required: true, message: '请输入新密码' },
+              { min: 6, message: '密码至少6位' },
+            ]}
+          >
+            <Input.Password placeholder="输入新密码" />
           </Form.Item>
         </Form>
       </Modal>

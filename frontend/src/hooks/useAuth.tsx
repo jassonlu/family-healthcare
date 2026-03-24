@@ -1,19 +1,18 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { message } from 'antd';
-import type { User, Family } from '../types';
+import type { User } from '../types';
 import { authApi } from '../api';
 
 interface AuthContextType {
   user: User | null;
-  family: Family | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
   register: (data: {
     familyName: string;
-    userName: string;
-    email: string;
+    adminUsername: string;
+    adminName: string;
     password: string;
   }) => Promise<void>;
   logout: () => void;
@@ -24,7 +23,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [family, setFamily] = useState<Family | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -46,45 +44,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const refreshUser = async () => {
     const response = await authApi.getMe();
     setUser(response.data.user);
-    setFamily(response.data.family);
   };
 
-  const login = async (email: string, password: string) => {
-    const response = await authApi.login({ email, password });
-    const { token, user, family } = response.data;
+  const login = async (username: string, password: string) => {
+    const response = await authApi.login({ username, password });
+    const { token, user } = response.data;
     localStorage.setItem('token', token);
     setUser(user);
-    setFamily(family);
-    message.success('Welcome back, ' + user.name + '!');
+    message.success('欢迎回来，' + user.name + '！');
     navigate('/');
   };
 
   const register = async (data: {
     familyName: string;
-    userName: string;
-    email: string;
+    adminUsername: string;
+    adminName: string;
     password: string;
   }) => {
     const response = await authApi.register(data);
-    const { token, user, family } = response.data;
+    const { token, user } = response.data;
     localStorage.setItem('token', token);
     setUser(user);
-    setFamily(family);
-    message.success('Registration successful!');
+    message.success('家庭创建成功！');
     navigate('/');
   };
 
   const logout = () => {
     localStorage.removeItem('token');
     setUser(null);
-    setFamily(null);
-    message.success('Logged out');
+    message.success('已退出登录');
     navigate('/login');
   };
 
   const value: AuthContextType = {
     user,
-    family,
     isLoading,
     isAuthenticated: !!user,
     login,

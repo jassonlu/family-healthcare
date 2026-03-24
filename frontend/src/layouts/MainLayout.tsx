@@ -17,7 +17,7 @@ const { Header, Sider, Content } = Layout;
 const MainLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, family, logout } = useAuth();
+  const { user, logout } = useAuth();
 
   const menuItems = [
     {
@@ -90,7 +90,7 @@ const MainLayout = () => {
               style={{ backgroundColor: '#1677ff' }}
             />
             <div>
-              <div style={{ fontWeight: 600, fontSize: 16 }}>{family?.name || '家庭'}</div>
+              <div style={{ fontWeight: 600, fontSize: 16 }}>{user?.name ? `${user.name}的家` : '家庭'}</div>
               <div style={{ fontSize: 12, color: '#999' }}>健康中心</div>
             </div>
           </div>

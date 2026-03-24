@@ -1,7 +1,8 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import type {
   User, Family, MetricType, HealthRecord, DashboardData,
-  LoginRequest, RegisterRequest, AuthResponse, CreateRecordRequest
+  LoginRequest, RegisterRequest, AuthResponse, CreateRecordRequest,
+  CreateMemberRequest, UpdateMemberRequest
 } from '../types';
 
 const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:3002/api';
@@ -48,22 +49,16 @@ export const authApi = {
     apiClient.post<AuthResponse>('/auth/register', data),
   
   getMe: () =>
-    apiClient.get<{ user: User; family: Family }>('/auth/me'),
-  
-  joinFamily: (inviteCode: string) =>
-    apiClient.post<{ user: User; family: Family }>('/auth/join-family', { inviteCode }),
+    apiClient.get<{ user: User }>('/auth/me'),
 };
 
 // 家庭 API
 export const familyApi = {
   getFamily: () =>
-    apiClient.get<{ family: Family }>('/families/my'),
+    apiClient.get<{ family: Family }>('/families'),
   
-  updateFamily: (data: { name?: string; description?: string }) =>
-    apiClient.put<{ message: string; family: Family }>('/families/my', data),
-  
-  regenerateInviteCode: () =>
-    apiClient.post<{ message: string; inviteCode: string }>('/families/my/regenerate-code'),
+  updateFamily: (data: { name: string }) =>
+    apiClient.put<{ message: string; name: string }>('/families', data),
 };
 
 // 用户 API
@@ -71,29 +66,42 @@ export const userApi = {
   getMembers: () =>
     apiClient.get<{ users: User[] }>('/users'),
   
-  createMember: (data: {
-    name: string;
-    email?: string;
-    password?: string;
-    role?: 'admin' | 'member';
-    birthDate?: string;
-    gender?: 'male' | 'female';
-  }) => apiClient.post<{ message: string; user: User }>('/users', data),
+  createMember: (data: CreateMemberRequest) =>
+    apiClient.post<{ message: string; user: User }>('/users', data),
   
-  updateMember: (id: string, data: Partial<User>) =>
-    apiClient.put<{ message: string; user: User }>(`/users/${id}`, data),
+  updateMember: (id: string, data: UpdateMemberRequest) =>
+    apiClient.put<{ message: string }>(`/users/${id}`, data),
   
   deleteMember: (id: string) =>
     apiClient.delete<{ message: string }>(`/users/${id}`),
+  
+  resetPassword: (id: string, newPassword: string) =>
+    apiClient.post<{ message: string }>(`/users/${id}/reset-password`, { newPassword }),
 };
+
+// 指标分类响应类型
+interface MetricCategory {
+  name: string;
+  metrics: Array<{
+    id: string;
+    name: string;
+    unit: string;
+    icon: string;
+    normalRange: string | null;
+  }>;
+}
+
+interface MetricsByCategoryResponse {
+  categories: Record<string, MetricCategory>;
+}
 
 // 指标类型 API
 export const metricApi = {
   getTypes: () =>
-    apiClient.get<{ metricTypes: MetricType[] }>('/metrics'),
+    apiClient.get<{ metrics: MetricType[] }>('/metrics/types'),
   
-  createType: (data: Omit<MetricType, 'id' | 'isSystem' | 'sortOrder'>) =>
-    apiClient.post<{ message: string; metricType: MetricType }>('/metrics', data),
+  getTypesByCategory: () =>
+    apiClient.get<MetricsByCategoryResponse>('/metrics/types/by-category'),
 };
 
 // 健康记录 API

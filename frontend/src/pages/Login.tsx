@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Card, Form, Input, Button, Tabs, Typography, message } from 'antd';
-import { UserOutlined, LockOutlined, HomeOutlined, MailOutlined } from '@ant-design/icons';
+import { UserOutlined, LockOutlined, HomeOutlined } from '@ant-design/icons';
 import { useAuth } from '../hooks/useAuth';
 
 const { Title } = Typography;
@@ -10,10 +10,12 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const { login, register } = useAuth();
 
-  const handleLogin = async (values: { email: string; password: string }) => {
+  const handleLogin = async (values: { username: string; password: string }) => {
     setLoading(true);
     try {
-      await login(values.email, values.password);
+      await login(values.username, values.password);
+    } catch (err: any) {
+      message.error(err.response?.data?.error || '登录失败');
     } finally {
       setLoading(false);
     }
@@ -21,8 +23,8 @@ const LoginPage = () => {
 
   const handleRegister = async (values: {
     familyName: string;
-    userName: string;
-    email: string;
+    adminName: string;
+    adminUsername: string;
     password: string;
     confirmPassword: string;
   }) => {
@@ -34,10 +36,12 @@ const LoginPage = () => {
     try {
       await register({
         familyName: values.familyName,
-        userName: values.userName,
-        email: values.email,
+        adminUsername: values.adminUsername,
+        adminName: values.adminName,
         password: values.password,
       });
+    } catch (err: any) {
+      message.error(err.response?.data?.error || '创建家庭失败');
     } finally {
       setLoading(false);
     }
@@ -51,15 +55,12 @@ const LoginPage = () => {
       size="large"
     >
       <Form.Item
-        name="email"
-        rules={[
-          { required: true, message: '请输入邮箱' },
-          { type: 'email', message: '请输入有效的邮箱地址' },
-        ]}
+        name="username"
+        rules={[{ required: true, message: '请输入用户名' }]}
       >
         <Input
-          prefix={<MailOutlined />}
-          placeholder="邮箱"
+          prefix={<UserOutlined />}
+          placeholder="用户名"
         />
       </Form.Item>
 
@@ -105,7 +106,7 @@ const LoginPage = () => {
       </Form.Item>
 
       <Form.Item
-        name="userName"
+        name="adminName"
         rules={[{ required: true, message: '请输入您的姓名' }]}
       >
         <Input
@@ -115,15 +116,12 @@ const LoginPage = () => {
       </Form.Item>
 
       <Form.Item
-        name="email"
-        rules={[
-          { required: true, message: '请输入邮箱' },
-          { type: 'email', message: '请输入有效的邮箱地址' },
-        ]}
+        name="adminUsername"
+        rules={[{ required: true, message: '请输入用户名' }]}
       >
         <Input
-          prefix={<MailOutlined />}
-          placeholder="邮箱"
+          prefix={<UserOutlined />}
+          placeholder="登录用户名"
         />
       </Form.Item>
 

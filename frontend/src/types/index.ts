@@ -3,13 +3,18 @@
 // 用户类型
 export interface User {
   id: string;
+  username: string;
   name: string;
   email?: string;
   avatar?: string;
   role: 'admin' | 'member';
-  birthDate?: string;
+  birthday?: string;
   gender?: 'male' | 'female';
+  heightCm?: number;
+  targetWeightKg?: number;
+  phone?: string;
   familyId: string;
+  isActive?: boolean;
   createdAt: string;
 }
 
@@ -17,11 +22,9 @@ export interface User {
 export interface Family {
   id: string;
   name: string;
-  description?: string;
-  inviteCode: string;
+  memberCount?: number;
   createdAt: string;
-  updatedAt: string;
-  members?: User[];
+  updatedAt?: string;
 }
 
 // 健康指标类型
@@ -30,14 +33,14 @@ export interface MetricType {
   name: string;
   unit: string;
   icon: string;
-  category: 'basic' | 'vital' | 'lab' | 'body';
+  category: 'basic' | 'vital' | 'lab' | 'body' | 'custom';
   sortOrder: number;
   isSystem: boolean;
-  normalRange?: {
-    min?: number;
-    max?: number;
-  };
+  normalRangeMin?: number;
+  normalRangeMax?: number;
   description?: string;
+  minValue?: number;
+  maxValue?: number;
 }
 
 // 健康记录类型
@@ -90,21 +93,21 @@ export interface WeightPoint {
 
 // 登录/注册
 export interface LoginRequest {
-  email: string;
+  username: string;
   password: string;
 }
 
 export interface RegisterRequest {
   familyName: string;
-  userName: string;
-  email: string;
+  adminUsername: string;
+  adminName: string;
   password: string;
 }
 
 export interface AuthResponse {
+  message: string;
   token: string;
   user: User;
-  family: Family;
 }
 
 // 创建记录请求
@@ -115,6 +118,32 @@ export interface CreateRecordRequest {
   unit?: string;
   recordedAt?: string;
   notes?: string;
+}
+
+// 创建成员请求
+export interface CreateMemberRequest {
+  username: string;
+  name: string;
+  password: string;
+  birthday?: string;
+  gender?: 'male' | 'female';
+  heightCm?: number;
+  phone?: string;
+  email?: string;
+}
+
+// 更新成员请求
+export interface UpdateMemberRequest {
+  name?: string;
+  birthday?: string;
+  gender?: 'male' | 'female';
+  heightCm?: number;
+  targetWeightKg?: number;
+  phone?: string;
+  email?: string;
+  avatar?: string;
+  isActive?: boolean;
+  role?: 'admin' | 'member';
 }
 
 // API 响应包装

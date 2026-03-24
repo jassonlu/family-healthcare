@@ -56,6 +56,7 @@ const Dashboard = () => {
       vital: 'red',
       lab: 'orange',
       body: 'green',
+      custom: 'purple',
     };
     return colors[category] || 'default';
   };
@@ -66,6 +67,7 @@ const Dashboard = () => {
       vital: '体征',
       lab: '检验',
       body: '身体',
+      custom: '自定义',
     };
     return names[category] || category;
   };

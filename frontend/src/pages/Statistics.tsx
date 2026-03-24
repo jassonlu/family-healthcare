@@ -46,7 +46,7 @@ const StatisticsPage = () => {
         metricApi.getTypes(),
       ]);
       setMembers(membersRes.data.users);
-      setMetricTypes(metricsRes.data.metricTypes);
+      setMetricTypes(metricsRes.data.metrics);
     } catch (err) {
       console.error('获取数据失败:', err);
     }
